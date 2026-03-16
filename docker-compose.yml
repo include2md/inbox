@@ -1,0 +1,32 @@
+services:
+  nats:
+    image: nats:2.12-alpine
+    command: ["-js"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  inbox:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    environment:
+      INBOX_NATS_URL: nats://nats:4222
+      INBOX_MONGO_URI: mongodb://mongo:27017
+      INBOX_MONGO_DB: inbox
+      INBOX_REDIS_ADDR: redis:6379
+      INBOX_NAMESPACE: TW.XX
+    depends_on:
+      - nats
+      - mongo
+      - redis

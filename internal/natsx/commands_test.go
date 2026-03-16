@@ -1,0 +1,78 @@
+package natsx
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"inbox/internal/domain"
+)
+
+type fakeRepo struct {
+	list []domain.Message
+	one  *domain.Message
+}
+
+func (f *fakeRepo) UpsertInserted(context.Context, domain.Message) (bool, error) { return true, nil }
+func (f *fakeRepo) ListByUser(context.Context, string, int) ([]domain.Message, error) { return f.list, nil }
+func (f *fakeRepo) GetByUserMessage(context.Context, string, string) (*domain.Message, error) { return f.one, nil }
+func (f *fakeRepo) MarkRead(context.Context, string, string, time.Time) (bool, *domain.Message, error) {
+	if f.one == nil {
+		return false, nil, nil
+	}
+	m := *f.one
+	m.Status = "read"
+	return true, &m, nil
+}
+func (f *fakeRepo) SoftDelete(context.Context, string, string, time.Time) (bool, *domain.Message, error) {
+	if f.one == nil {
+		return false, nil, nil
+	}
+	m := *f.one
+	m.IsDeleted = true
+	return true, &m, nil
+}
+func (f *fakeRepo) CountUnread(context.Context, string) (int64, error) { return 0, nil }
+
+type fakeCache struct{ v int64 }
+
+func (f *fakeCache) Get(context.Context, string) (int64, error) { return f.v, nil }
+func (f *fakeCache) Incr(context.Context, string) (int64, error) { f.v++; return f.v, nil }
+func (f *fakeCache) Decr(context.Context, string) (int64, error) { f.v--; return f.v, nil }
+func (f *fakeCache) Set(context.Context, string, int64) error { return nil }
+
+type fakePub struct{ cnt int }
+
+func (f *fakePub) PublishInserted(context.Context, domain.Message) error { f.cnt++; return nil }
+func (f *fakePub) PublishUpdated(context.Context, domain.Message) error { f.cnt++; return nil }
+func (f *fakePub) PublishDeleted(context.Context, domain.Message) error { f.cnt++; return nil }
+func (f *fakePub) PublishUnreadChanged(context.Context, string, int64) error { f.cnt++; return nil }
+
+func TestCommands_HandleListReadDelete(t *testing.T) {
+	repo := &fakeRepo{list: []domain.Message{{MessageID: "m1", UserID: "u1", Status: "unread"}}, one: &domain.Message{MessageID: "m1", UserID: "u1", Status: "unread"}}
+	cache := &fakeCache{v: 1}
+	pub := &fakePub{}
+	h := NewCommandHandler(Deps{Repo: repo, Cache: cache, Publisher: pub, Namespace: "TW.XX"})
+
+	listReply := h.handleList(t.Context(), []byte(`{"userId":"u1"}`))
+	if !listReply.OK {
+		t.Fatalf("list not ok: %#v", listReply)
+	}
+	readReply := h.handleRead(t.Context(), []byte(`{"userId":"u1","messageId":"m1"}`))
+	if !readReply.OK {
+		t.Fatalf("read not ok: %#v", readReply)
+	}
+	deleteReply := h.handleDelete(t.Context(), []byte(`{"userId":"u1","messageId":"m1"}`))
+	if !deleteReply.OK {
+		t.Fatalf("delete not ok: %#v", deleteReply)
+	}
+	if pub.cnt == 0 {
+		t.Fatal("expected publish calls")
+	}
+
+	b, _ := json.Marshal(readReply)
+	if len(b) == 0 {
+		t.Fatal("empty reply")
+	}
+}
