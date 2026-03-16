@@ -10,7 +10,7 @@ if ! command -v nc >/dev/null 2>&1; then
   exit 0
 fi
 
-for target in "${NATS_URL#*//}" "${MONGO_URI#*//}" "$REDIS_ADDR"; do
+for target in "${NATS_URL#*//}" "${MONGO_URI#*//}" "$REDIS_ADDR" "localhost:9222"; do
   host=${target%%:*}
   port=${target##*:}
   nc -z "$host" "$port"

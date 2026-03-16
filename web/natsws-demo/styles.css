@@ -1,0 +1,86 @@
+:root {
+  --bg: #f6f2eb;
+  --ink: #1f1d1a;
+  --card: #fffaf1;
+  --line: #d8c8ae;
+  --accent: #af3e1d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+  background: radial-gradient(circle at 15% 15%, #fef7ea 0%, var(--bg) 45%, #efe3d1 100%);
+  color: var(--ink);
+}
+
+.shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 { margin: 0 0 4px 0; }
+.hint { margin-top: 0; color: #4c463d; }
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+label {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+}
+
+button[disabled] {
+  background: #b7a895;
+  cursor: default;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.between { justify-content: space-between; }
+
+#events {
+  min-height: 220px;
+  max-height: 420px;
+  overflow: auto;
+  background: #231f1a;
+  color: #e8ffdb;
+  border-radius: 8px;
+  padding: 10px;
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .shell { padding: 14px; }
+}

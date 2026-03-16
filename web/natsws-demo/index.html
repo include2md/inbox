@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inbox nats.ws Demo</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <h1>Inbox nats.ws Demo</h1>
+      <p class="hint">Subscribe to user inbox events via NATS WebSocket.</p>
+
+      <section class="panel">
+        <label>
+          WebSocket URL
+          <input id="wsUrl" value="ws://localhost:9222" />
+        </label>
+        <label>
+          Namespace
+          <input id="namespace" value="TW.XX" />
+        </label>
+        <label>
+          User ID
+          <input id="userId" value="u123" />
+        </label>
+        <div class="row">
+          <button id="connectBtn">Connect</button>
+          <button id="disconnectBtn" disabled>Disconnect</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div>Status: <span id="status">disconnected</span></div>
+        <div>Subject: <code id="subject">-</code></div>
+      </section>
+
+      <section class="panel">
+        <div class="row between">
+          <h2>Events</h2>
+          <button id="clearBtn">Clear</button>
+        </div>
+        <pre id="events"></pre>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
