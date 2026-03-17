@@ -9,7 +9,7 @@
   <body>
     <main class="shell">
       <h1>Inbox nats.ws Demo</h1>
-      <p class="hint">Subscribe to user inbox events via NATS WebSocket.</p>
+      <p class="hint">Subscribe to user inbox events and trigger inbox actions from browser.</p>
 
       <section class="panel">
         <label>
@@ -24,7 +24,7 @@
           User ID
           <input id="userId" value="u123" />
         </label>
-        <div class="row">
+        <div class="row wrap">
           <button id="connectBtn">Connect</button>
           <button id="disconnectBtn" disabled>Disconnect</button>
         </div>
@@ -33,6 +33,38 @@
       <section class="panel">
         <div>Status: <span id="status">disconnected</span></div>
         <div>Subject: <code id="subject">-</code></div>
+        <div>Unread: <strong id="unread">-</strong></div>
+      </section>
+
+      <section class="panel">
+        <h2>Message Payload</h2>
+        <label>
+          Message ID
+          <input id="messageId" value="msg_demo_001" />
+        </label>
+        <label>
+          Title
+          <input id="title" value="Payment Failed" />
+        </label>
+        <label>
+          Description
+          <input id="description" value="Order payment failed" />
+        </label>
+        <label>
+          Category
+          <input id="category" value="billing" />
+        </label>
+        <label>
+          Box
+          <input id="box" value="primary" />
+        </label>
+        <div class="row wrap">
+          <button id="triggerInsertedBtn" disabled>Trigger Inserted</button>
+          <button id="listBtn" disabled>List</button>
+          <button id="getBtn" disabled>Get</button>
+          <button id="readBtn" disabled>Read</button>
+          <button id="deleteBtn" disabled>Delete</button>
+        </div>
       </section>
 
       <section class="panel">

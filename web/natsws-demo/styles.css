@@ -22,6 +22,7 @@ body {
 }
 
 h1 { margin: 0 0 4px 0; }
+h2 { margin: 0 0 10px 0; font-size: 18px; }
 .hint { margin-top: 0; color: #4c463d; }
 
 .panel {
@@ -67,6 +68,7 @@ button[disabled] {
   align-items: center;
 }
 
+.wrap { flex-wrap: wrap; }
 .between { justify-content: space-between; }
 
 #events {
