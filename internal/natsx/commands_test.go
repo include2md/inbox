@@ -15,14 +15,22 @@ type fakeRepo struct {
 }
 
 func (f *fakeRepo) UpsertInserted(context.Context, domain.Message) (bool, error) { return true, nil }
-func (f *fakeRepo) ListByUser(context.Context, string, int) ([]domain.Message, error) { return f.list, nil }
-func (f *fakeRepo) GetByUserMessage(context.Context, string, string) (*domain.Message, error) { return f.one, nil }
+func (f *fakeRepo) ListByUser(context.Context, string, int) ([]domain.Message, error) {
+	return f.list, nil
+}
+func (f *fakeRepo) GetByUserMessage(context.Context, string, string) (*domain.Message, error) {
+	return f.one, nil
+}
 func (f *fakeRepo) MarkRead(context.Context, string, string, time.Time) (bool, *domain.Message, error) {
 	if f.one == nil {
 		return false, nil, nil
 	}
 	m := *f.one
+	if m.Status == "read" {
+		return false, &m, nil
+	}
 	m.Status = "read"
+	f.one = &m
 	return true, &m, nil
 }
 func (f *fakeRepo) SoftDelete(context.Context, string, string, time.Time) (bool, *domain.Message, error) {
@@ -37,16 +45,16 @@ func (f *fakeRepo) CountUnread(context.Context, string) (int64, error) { return 
 
 type fakeCache struct{ v int64 }
 
-func (f *fakeCache) Get(context.Context, string) (int64, error) { return f.v, nil }
+func (f *fakeCache) Get(context.Context, string) (int64, error)  { return f.v, nil }
 func (f *fakeCache) Incr(context.Context, string) (int64, error) { f.v++; return f.v, nil }
 func (f *fakeCache) Decr(context.Context, string) (int64, error) { f.v--; return f.v, nil }
-func (f *fakeCache) Set(context.Context, string, int64) error { return nil }
+func (f *fakeCache) Set(context.Context, string, int64) error    { return nil }
 
 type fakePub struct{ cnt int }
 
-func (f *fakePub) PublishInserted(context.Context, domain.Message) error { f.cnt++; return nil }
-func (f *fakePub) PublishUpdated(context.Context, domain.Message) error { f.cnt++; return nil }
-func (f *fakePub) PublishDeleted(context.Context, domain.Message) error { f.cnt++; return nil }
+func (f *fakePub) PublishInserted(context.Context, domain.Message) error     { f.cnt++; return nil }
+func (f *fakePub) PublishUpdated(context.Context, domain.Message) error      { f.cnt++; return nil }
+func (f *fakePub) PublishDeleted(context.Context, domain.Message) error      { f.cnt++; return nil }
 func (f *fakePub) PublishUnreadChanged(context.Context, string, int64) error { f.cnt++; return nil }
 
 func TestCommands_HandleListReadDelete(t *testing.T) {
@@ -74,5 +82,28 @@ func TestCommands_HandleListReadDelete(t *testing.T) {
 	b, _ := json.Marshal(readReply)
 	if len(b) == 0 {
 		t.Fatal("empty reply")
+	}
+}
+
+func TestCommands_HandleRead_IdempotentWhenAlreadyRead(t *testing.T) {
+	repo := &fakeRepo{one: &domain.Message{MessageID: "m1", UserID: "u1", Status: "unread"}}
+	cache := &fakeCache{v: 1}
+	pub := &fakePub{}
+	h := NewCommandHandler(Deps{Repo: repo, Cache: cache, Publisher: pub, Namespace: "TW.XX"})
+
+	first := h.handleRead(t.Context(), []byte(`{"userId":"u1","messageId":"m1"}`))
+	if !first.OK {
+		t.Fatalf("first read not ok: %#v", first)
+	}
+	second := h.handleRead(t.Context(), []byte(`{"userId":"u1","messageId":"m1"}`))
+	if !second.OK {
+		t.Fatalf("second read not ok: %#v", second)
+	}
+
+	if cache.v != 0 {
+		t.Fatalf("expected unread decremented only once, got %d", cache.v)
+	}
+	if pub.cnt != 2 {
+		t.Fatalf("expected publish only for first read (updated+unread), got %d", pub.cnt)
 	}
 }

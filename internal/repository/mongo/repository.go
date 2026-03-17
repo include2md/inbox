@@ -89,7 +89,7 @@ func (r *Repository) MarkRead(ctx context.Context, userID, messageID string, at 
 	if at.IsZero() {
 		at = time.Now().UTC()
 	}
-	filter := bson.M{"user_id": userID, "message_id": messageID, "is_deleted": false}
+	filter := markReadFilter(userID, messageID)
 	update := bson.M{"$set": bson.M{"status": "read", "read_at": at, "updated_at": at}}
 	opts := options.FindOneAndUpdate().SetReturnDocument(options.After)
 
@@ -103,6 +103,15 @@ func (r *Repository) MarkRead(ctx context.Context, userID, messageID string, at 
 		return false, nil, err
 	}
 	return true, &m, nil
+}
+
+func markReadFilter(userID, messageID string) bson.M {
+	return bson.M{
+		"user_id":    userID,
+		"message_id": messageID,
+		"is_deleted": false,
+		"status":     "unread",
+	}
 }
 
 func (r *Repository) SoftDelete(ctx context.Context, userID, messageID string, at time.Time) (bool, *domain.Message, error) {
