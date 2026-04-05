@@ -48,6 +48,7 @@ The page will print received payloads in the Events panel.
 - Commands:
   - `TW.XX.inbox.command.list`
   - `TW.XX.inbox.command.get`
+  - `TW.XX.inbox.command.create`
   - `TW.XX.inbox.command.read`
   - `TW.XX.inbox.command.delete`
 - Frontend push:

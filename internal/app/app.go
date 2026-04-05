@@ -10,8 +10,8 @@ import (
 	"inbox/internal/natsx"
 	mongorepo "inbox/internal/repository/mongo"
 
-	goredis "github.com/redis/go-redis/v9"
 	"github.com/nats-io/nats.go"
+	goredis "github.com/redis/go-redis/v9"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
@@ -57,7 +57,14 @@ func (a *App) Start(ctx context.Context) error {
 	repo := mongorepo.NewRepository(col)
 	cache := redis.NewUnread(a.rc)
 	publisher := natsx.NewPublisher(a.nc, a.cfg.Namespace)
-	deps := natsx.Deps{Repo: repo, Cache: cache, Publisher: publisher, Namespace: a.cfg.Namespace}
+	commandPublisher := natsx.NewCommandPublisher(a.nc)
+	deps := natsx.Deps{
+		Repo:             repo,
+		Cache:            cache,
+		Publisher:        publisher,
+		CommandPublisher: commandPublisher,
+		Namespace:        a.cfg.Namespace,
+	}
 
 	cmdHandler := natsx.NewCommandHandler(deps)
 	if err := cmdHandler.Subscribe(a.nc); err != nil {

@@ -143,19 +143,8 @@ triggerInsertedBtn.addEventListener("click", async () => {
   if (!requireConnection()) return;
   const ns = nsEl.value.trim();
   const msg = currentMessage();
-  const payload = {
-    context: { id: `evt_${Date.now()}`, actor: "natsws-demo" },
-    dataschema: "inbox.message.inserted.v1",
-    data: { before: null, after: msg },
-    source: "natsws-demo",
-    time: new Date().toISOString(),
-    specversion: "1.0",
-    type: `${ns}.inbox.message.inserted`,
-    namespace: ns,
-  };
-
-  await nc.publish(`${ns}.inbox.message.inserted`, jc.encode(payload));
-  appendEvent(`published ${ns}.inbox.message.inserted ${JSON.stringify(msg)}`);
+  const reply = await request(`${ns}.inbox.command.create`, msg);
+  appendEvent(`reply ${ns}.inbox.command.create ${JSON.stringify(reply, null, 2)}`);
 });
 
 listBtn.addEventListener("click", async () => {

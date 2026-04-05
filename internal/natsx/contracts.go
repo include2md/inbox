@@ -15,9 +15,14 @@ type EventPublisher interface {
 	PublishUnreadChanged(ctx context.Context, userID string, unread int64) error
 }
 
+type CommandPublisher interface {
+	PublishInboxInserted(ctx context.Context, evt domain.EventEnvelope) error
+}
+
 type Deps struct {
-	Repo      repository.InboxRepository
-	Cache     cache.UnreadCache
-	Publisher EventPublisher
-	Namespace string
+	Repo             repository.InboxRepository
+	Cache            cache.UnreadCache
+	Publisher        EventPublisher
+	CommandPublisher CommandPublisher
+	Namespace        string
 }

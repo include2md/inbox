@@ -57,6 +57,18 @@ func (f *fakePub) PublishUpdated(context.Context, domain.Message) error      { f
 func (f *fakePub) PublishDeleted(context.Context, domain.Message) error      { f.cnt++; return nil }
 func (f *fakePub) PublishUnreadChanged(context.Context, string, int64) error { f.cnt++; return nil }
 
+type fakeCommandEventPub struct {
+	subject string
+	event   domain.EventEnvelope
+}
+
+func (f *fakeCommandEventPub) PublishInboxInserted(ctx context.Context, evt domain.EventEnvelope) error {
+	_ = ctx
+	f.subject = evt.Type
+	f.event = evt
+	return nil
+}
+
 func TestCommands_HandleListReadDelete(t *testing.T) {
 	repo := &fakeRepo{list: []domain.Message{{MessageID: "m1", UserID: "u1", Status: "unread"}}, one: &domain.Message{MessageID: "m1", UserID: "u1", Status: "unread"}}
 	cache := &fakeCache{v: 1}
@@ -82,6 +94,34 @@ func TestCommands_HandleListReadDelete(t *testing.T) {
 	b, _ := json.Marshal(readReply)
 	if len(b) == 0 {
 		t.Fatal("empty reply")
+	}
+}
+
+func TestCommands_HandleCreate(t *testing.T) {
+	repo := &fakeRepo{}
+	cache := &fakeCache{v: 0}
+	pub := &fakePub{}
+	commandEventPub := &fakeCommandEventPub{}
+	h := NewCommandHandler(Deps{
+		Repo:             repo,
+		Cache:            cache,
+		Publisher:        pub,
+		CommandPublisher: commandEventPub,
+		Namespace:        "TW.XX",
+	})
+
+	reply := h.handleCreate(t.Context(), []byte(`{"userId":"u1","messageId":"m2","title":"hello","description":"world","category":"billing","box":"primary"}`))
+	if !reply.OK {
+		t.Fatalf("create not ok: %#v", reply)
+	}
+	if commandEventPub.subject != "TW.XX.inbox.message.inserted" {
+		t.Fatalf("unexpected subject: %s", commandEventPub.subject)
+	}
+	if commandEventPub.event.Data.After.MessageID != "m2" || commandEventPub.event.Data.After.UserID != "u1" {
+		t.Fatalf("unexpected event data: %#v", commandEventPub.event.Data.After)
+	}
+	if commandEventPub.event.Data.After.Status != "unread" {
+		t.Fatalf("expected unread status, got %s", commandEventPub.event.Data.After.Status)
 	}
 }
 

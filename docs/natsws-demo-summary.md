@@ -27,6 +27,7 @@
 
 - `<namespace>.inbox.command.list`
 - `<namespace>.inbox.command.get`
+- `<namespace>.inbox.command.create`
 - `<namespace>.inbox.command.read`
 - `<namespace>.inbox.command.delete`
 
